@@ -173,7 +173,7 @@ When('the user have the role {string}', (userRole: string) => {
   if (userRole !== 'Everyone else') {
     cy.login(users[userRole]);
   } else {
-    cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+    cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
       cy.visit('/filter', {
         auth: {
           username: devUser,

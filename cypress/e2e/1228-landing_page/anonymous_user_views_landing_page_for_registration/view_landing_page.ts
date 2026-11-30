@@ -39,7 +39,7 @@ Given('there is a published Registration in NVA', () => {
 // @881
 // Scenario: Anonymous User views Landing Page for Registration
 When('an Anonymous user navigates to a Landing Page for a Resource', () => {
-  cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
     cy.visit(`/`, {
       auth: {
         username: devUser,

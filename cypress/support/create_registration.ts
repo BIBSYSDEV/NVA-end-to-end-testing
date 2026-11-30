@@ -141,36 +141,39 @@ const publicationApiUrl = `${baseUrl}publication`;
 const nviApiUrl = `${baseUrl}scientific-index/candidate`;
 
 export const registrationBuilder = () => {
-  const accessToken = Cypress.env('accessToken');
   const registrationData: RegistrationData = {
-    associatedArtifacsts: [],
+    associatedArtifacts: [],
     projects: [],
-    create() {
-      return cy
-        .request({
-          method: 'POST',
-          url: publicationApiUrl,
-          headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          failOnStatusCode: true,
-        })
-        .then((response) => {
-          this.identifier = response.body.identifier;
-          this.payload = response.body;
-          this.payload.allowedOperations = [
-            'doi-request-create',
-            'update',
-            'delete',
-            'publishing-request-create',
-            'upload-file',
-            'partial-update',
-            'support-request-create',
-          ];
-          return this;
-        });
+    create(): Cypress.Chainable<RegistrationData> {
+      cy.log('Create registration');
+      return cy.getAccessToken().then((accessToken) => {
+        return cy
+          .request({
+            method: 'POST',
+            url: publicationApiUrl,
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            failOnStatusCode: true,
+            log: false,
+          })
+          .then((response) => {
+            this.identifier = response.body.identifier;
+            this.payload = response.body;
+            this.payload.allowedOperations = [
+              'doi-request-create',
+              'update',
+              'delete',
+              'publishing-request-create',
+              'upload-file',
+              'partial-update',
+              'support-request-create',
+            ];
+            return cy.wrap<RegistrationData>(this).as('createResponse');
+          });
+      });
     },
     addEntityDescription(description: EntityDescriptionType) {
       if (!this.payload)
@@ -190,7 +193,7 @@ export const registrationBuilder = () => {
     addFile(file: FileType) {
       if (!this.payload) throw new Error('Payload is not defined. Create registration first.');
       this.payload.associatedArtifacts.push(file);
-      this.associatedArtifacsts.push(file);
+      this.associatedArtifacts.push(file);
       return this;
     },
     addProject(project: ProjectType) {
@@ -210,56 +213,58 @@ export const registrationBuilder = () => {
     update() {
       if (!this.payload) throw new Error('Payload is not defined. Create registration first.');
       if (!this.entityDescription) throw new Error('Entity description is not defined. Add entity description first.');
-      const auth = `Bearer ${accessToken}`;
       this.payload.entityDescription = this.entityDescription;
-      this.payload.associatedArtifacts = this.associatedArtifacsts;
+      this.payload.associatedArtifacts = this.associatedArtifacts;
       if (this.reference) {
         this.payload.entityDescription.reference = this.reference;
       }
       const newPayload = this.payload;
-      return cy
-        .request({
-          method: 'PUT',
-          url: `${publicationApiUrl}/${this.identifier}`,
-          headers: {
-            'Authorization': auth,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'If-ETag': `${this.payload.resourceOwner.owner}:${uuid()}`,
-          },
+      return cy.getAccessToken().then((token) =>
+        cy
+          .request({
+            method: 'PUT',
+            url: `${publicationApiUrl}/${this.identifier}`,
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'If-ETag': `${this.payload.resourceOwner.owner}:${uuid()}`,
+            },
 
-          body: newPayload,
-          failOnStatusCode: true,
-        })
-        .then((response) => {
-          this.identifier = response.body.identifier;
-          this.payload = response.body;
-          return this;
-        });
+            body: newPayload,
+            failOnStatusCode: true,
+            })
+          .then((response) => {
+            this.identifier = response.body.identifier;
+            this.payload = response.body;
+            return this;
+          })
+      );
     },
     publish() {
       if (!this.payload) throw new Error('Payload is not defined. Create registration first.');
-      const auth = `Bearer ${accessToken}`;
       this.payload.entityDescription = this.entityDescription;
-      this.payload.associatedArtifacts = this.associatedArtifacsts;
+      this.payload.associatedArtifacts = this.associatedArtifacts;
       if (this.reference) {
         this.payload.entityDescription.reference = this.reference;
       }
-      return cy
-        .request({
-          method: 'POST',
-          url: `${publicationApiUrl}/${this.identifier}/publish`,
-          headers: {
-            'Authorization': auth,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'If-ETag': `${this.payload.resourceOwner.owner}:${uuid()}`,
-          },
+      return cy.getAccessToken().then((token) =>
+        cy
+          .request({
+            method: 'POST',
+            url: `${publicationApiUrl}/${this.identifier}/publish`,
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'If-ETag': `${this.payload.resourceOwner.owner}:${uuid()}`,
+            },
 
-          body: this.payload,
-          failOnStatusCode: true,
-        })
-        .then(() => this);
+            body: this.payload,
+            failOnStatusCode: true,
+          })
+          .then(() => this)
+      );
     },
   };
   return registrationData;
@@ -446,40 +451,43 @@ const createReference = (
 const PUBLISHING_REQUEST = 'PublishingRequest';
 export const publishFile = (registrationId: string, file: FileType) => {
   return new Cypress.Promise((resolve, reject) => {
-    const accessToken = Cypress.env('accessToken');
-    cy.request({
-      method: 'GET',
-      url: `${publicationApiUrl}/${registrationId}/tickets`,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-      },
-    }).then((response) => {
-      const tickets = response.body.tickets;
-      const ticketTypes = [];
-      tickets.forEach((ticket) => {
-        ticketTypes.push(ticket.type);
-      });
+    cy.getAccessToken().then((token) => {
+      cy.request({
+        method: 'GET',
+        url: `${publicationApiUrl}/${registrationId}/tickets`,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        log: false,
+      }).then((response) => {
+        const tickets = response.body.tickets;
+        const ticketTypes = [];
+        tickets.forEach((ticket) => {
+          ticketTypes.push(ticket.type);
+        });
 
-      if (!ticketTypes.includes(PUBLISHING_REQUEST)) {
-        reject('No publishing request found');
-      }
-
-      tickets.forEach((ticket) => {
-        if (ticket.type === PUBLISHING_REQUEST) {
-          const tickedId = ticket.identifier;
-          cy.request({
-            method: 'PUT',
-            url: `${publicationApiUrl}/${registrationId}/ticket/${tickedId}`,
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-              Accept: 'application/json',
-            },
-            body: { status: 'Completed' },
-          }).then(() => {
-            resolve(null);
-          });
+        if (!ticketTypes.includes(PUBLISHING_REQUEST)) {
+          reject('No publishing request found');
         }
+
+        tickets.forEach((ticket) => {
+          if (ticket.type === PUBLISHING_REQUEST) {
+            const tickedId = ticket.identifier;
+            cy.request({
+              method: 'PUT',
+              url: `${publicationApiUrl}/${registrationId}/ticket/${tickedId}`,
+              headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/json',
+              },
+              body: { status: 'Completed' },
+              log: false,
+            }).then(() => {
+              resolve(null);
+            });
+          }
+        });
       });
     });
   });
@@ -487,54 +495,60 @@ export const publishFile = (registrationId: string, file: FileType) => {
 
 export const unpublishPublication = (registrationId: string) => {
   return new Cypress.Promise((resolve, reject) => {
-    const accessToken = Cypress.env('accessToken');
-    cy.request({
-      method: 'PUT',
-      url: `${publicationApiUrl}/${registrationId}`,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-      },
-      body: { type: 'UnpublishPublicationRequest', comment: 'Comment' },
-    }).then(() => {
-      resolve(null);
+    cy.getAccessToken().then((token) => {
+      cy.request({
+        method: 'PUT',
+        url: `${publicationApiUrl}/${registrationId}`,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        body: { type: 'UnpublishPublicationRequest', comment: 'Comment' },
+        log: false,
+        }).then(() => {
+        resolve(null);
+      });
     });
   });
 };
 
 export const deletePublication = (registrationId: string) => {
   return new Cypress.Promise((resolve, reject) => {
-    const accessToken = Cypress.env('accessToken');
-    cy.request({
-      method: 'PUT',
-      url: `${publicationApiUrl}/${registrationId}`,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-      },
-      body: { type: 'DeletePublicationRequest' },
-    }).then(() => {
-      resolve(null);
+    cy.getAccessToken().then((token) => {
+      cy.request({
+        method: 'PUT',
+        url: `${publicationApiUrl}/${registrationId}`,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        body: { type: 'DeletePublicationRequest' },
+        log: false,
+      }).then(() => {
+        resolve(null);
+      });
     });
   });
 };
 
 export const listNviCandidates = (institution: string, year: string, size?: string, offset?: string) => {
   return new Cypress.Promise((resolve, reject) => {
-    const accessToken = Cypress.env('accessToken');
     const url =
       `${nviApiUrl}?affiliations=${institution}&year=${year}` +
       (size ? `&size=${size}` : '') +
       (offset ? `&offset=${offset}` : '');
-    cy.request({
-      method: 'GET',
-      url: url,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-      },
-    }).then((response) => {
-      resolve(response.body);
+    cy.getAccessToken().then((token) => {
+      cy.request({
+        method: 'GET',
+        url: url,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        log: false,
+      }).then((response) => {
+        resolve(response.body);
+      });
     });
   });
 };
@@ -547,40 +561,44 @@ export enum NviStatus {
 
 export const assignNVICandidate = (registrationId: string, institution: string, cristinId: string) => {
   return new Cypress.Promise((resolve, reject) => {
-    const accessToken = Cypress.env('accessToken');
-    cy.request({
-      method: 'PUT',
-      url: `${nviApiUrl}/${registrationId}/assignee`,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-      },
-      body: { institutionId: institution, assignee: cristinId },
-    }).then(() => {
-      resolve(null);
+    cy.getAccessToken().then((token) => {
+      cy.request({
+        method: 'PUT',
+        url: `${nviApiUrl}/${registrationId}/assignee`,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        body: { institutionId: institution, assignee: cristinId },
+        log: false,
+      }).then(() => {
+        resolve(null);
+      });
     });
   });
 };
 
 export const updateNVICandidate = (registrationId: string, institution: string, status: NviStatus) => {
   return new Cypress.Promise((resolve, reject) => {
-    const accessToken = Cypress.env('accessToken');
-    cy.request({
-      method: 'PUT',
-      url: `${nviApiUrl}/${registrationId}/status`,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-      },
-      body: { status: status, institutionId: institution, reason: 'Test reason' },
-    }).then(() => {
-      resolve(null);
+    cy.getAccessToken().then((token) => {
+      cy.request({
+        method: 'PUT',
+        url: `${nviApiUrl}/${registrationId}/status`,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        body: { status: status, institutionId: institution, reason: 'Test reason' },
+        log: false,
+      }).then(() => {
+        resolve(null);
+      });
     });
   });
 };
 
 export const openNviPeriod = (year: string) => {
-  return new Cypress.Promise((resolve, rejectsponse) => {
+  return new Cypress.Promise((resolve, reject) => {
     const nextYear = new Date().getFullYear() + 1;
     const periodPayload = {
       'type': 'NviPeriod',
@@ -589,18 +607,19 @@ export const openNviPeriod = (year: string) => {
       'startDate': `${year}-01-01T00:00:00Z`,
       'reportingDate': `${nextYear}-01-01T00:00:00.000Z`,
     };
-    const accessToken = Cypress.env('accessToken');
-
-    cy.request({
-      method: 'PUT',
-      url: `${baseUrl}scientific-index/period`,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-      },
-      body: periodPayload,
-    }).then(() => {
-      resolve(null);
+    cy.getAccessToken().then((token) => {
+      cy.request({
+        method: 'PUT',
+        url: `${baseUrl}scientific-index/period`,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        body: periodPayload,
+        log: false,
+      }).then(() => {
+        resolve(null);
+      });
     });
   });
 };
@@ -614,18 +633,19 @@ export const closeNviPeriod = (year: string) => {
       'startDate': `${year}-01-01T00:00:00Z`,
       'reportingDate': `${year}-12-31T00:00:00Z`,
     };
-    const accessToken = Cypress.env('accessToken');
-
-    cy.request({
-      method: 'PUT',
-      url: `${baseUrl}scientific-index/period`,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-      },
-      body: periodPayload,
-    }).then(() => {
-      resolve(null);
+    cy.getAccessToken().then((token) => {
+      cy.request({
+        method: 'PUT',
+        url: `${baseUrl}scientific-index/period`,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        body: periodPayload,
+        log: false,
+      }).then(() => {
+        resolve(null);
+      });
     });
   });
 };
@@ -646,8 +666,12 @@ export const uploadFileToRegistration = (
   embargoDate?: string
 ) => {
   return new Cypress.Promise<FileType | null>((resolve, reject) => {
-    const accessToken = Cypress.env('accessToken');
-
+    let token: string;
+    cy.getAccessToken().then((accessToken) => {
+      token = accessToken;
+    });
+    // token is assigned before the fixture callback below runs, because Cypress
+    // executes queued commands in order.
     cy.fixture(fileName).then((fileContent) => {
       const fileSize = fileContent.length;
       const lastModified = new Date().getTime();
@@ -655,7 +679,7 @@ export const uploadFileToRegistration = (
         method: 'POST',
         url: `${publicationApiUrl}/${registrationId}/file-upload/create`,
         headers: {
-          'Authorization': `Bearer ${accessToken}`,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',
         },
         body: {
@@ -665,6 +689,7 @@ export const uploadFileToRegistration = (
           mimetype: mimeType ? mimeType : 'text/plain',
         },
         failOnStatusCode: true,
+        log: false,
       }).then((response) => {
         const uploadID = response.body.uploadId;
         const key = response.body.key;
@@ -672,7 +697,7 @@ export const uploadFileToRegistration = (
           method: 'POST',
           url: `${publicationApiUrl}/${registrationId}/file-upload/prepare`,
           headers: {
-            'Authorization': `Bearer ${accessToken}`,
+            'Authorization': `Bearer ${token}`,
           },
           body: {
             number: 1,
@@ -681,6 +706,7 @@ export const uploadFileToRegistration = (
             key: key,
           },
           failOnStatusCode: true,
+          log: false,
         }).then((uploadResponse) => {
           const presignedUrl = uploadResponse.body.url;
           cy.request({
@@ -693,13 +719,14 @@ export const uploadFileToRegistration = (
               data: fileContent,
             },
             failOnStatusCode: true,
+            log: false,
           }).then((presignedResponse) => {
             const eTag = presignedResponse.headers.etag;
             cy.request({
               method: 'POST',
               url: `${publicationApiUrl}/${registrationId}/file-upload/complete`,
               headers: {
-                'Authorization': `Bearer ${accessToken}`,
+                'Authorization': `Bearer ${token}`,
               },
               body: {
                 uploadId: uploadID,
@@ -713,6 +740,7 @@ export const uploadFileToRegistration = (
                 ],
               },
               failOnStatusCode: true,
+              log: false,
             }).then((completeResponse) => {
               const file: FileType = {
                 ...completeResponse.body,
@@ -841,23 +869,23 @@ export const createProject = (name?: string, id?: string): ProjectType => {
  * @param message - Optional message to attach to the request.
  */
 export const requestDoi = (identifier: string, message?: string): Cypress.Chainable<Cypress.Response<unknown>> => {
-  const accessToken = Cypress.env('accessToken');
-
   const body = message?.trim()
     ? { type: 'DoiRequest', messages: [{ type: 'Message', text: message.trim() }] }
     : { type: 'DoiRequest' };
 
-  return cy.request({
-    method: 'POST',
-    url: `${publicationApiUrl}/${identifier}/ticket`,
-    headers: {
-      'Authorization': `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    },
-    body,
-    failOnStatusCode: true,
-  });
+  return cy.getAccessToken().then((token) =>
+    cy.request({
+      method: 'POST',
+      url: `${publicationApiUrl}/${identifier}/ticket`,
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body,
+      failOnStatusCode: true,
+    })
+  );
 };
 
 /**
@@ -866,38 +894,41 @@ export const requestDoi = (identifier: string, message?: string): Cypress.Chaina
  * @param identifier - The registration's identifier.
  */
 export const approveDoi = (identifier: string): Cypress.Chainable<Cypress.Response<unknown>> => {
-  const accessToken = Cypress.env('accessToken');
-  const headers = {
-    'Authorization': `Bearer ${accessToken}`,
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-  };
+  return cy.getAccessToken().then((token) => {
+    const headers = {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
 
-  return cy
-    .request({
-      method: 'GET',
-      url: `${publicationApiUrl}/${identifier}/tickets`,
-      headers,
-      failOnStatusCode: true,
-    })
-    .then((response) => {
-      const doiTicket = response.body.tickets?.findLast((ticket) => ticket.type === 'DoiRequest');
-      if (!doiTicket) {
-        throw new Error(`No DoiRequest ticket found for registration ${identifier}`);
-      }
-
-      // ticket.id is a full URL, so PUT directly to it
-      return cy.request({
-        method: 'PUT',
-        url: doiTicket.id,
+    return cy
+      .request({
+        method: 'GET',
+        url: `${publicationApiUrl}/${identifier}/tickets`,
         headers,
-        body: { status: 'Completed' },
         failOnStatusCode: true,
+        log: false,
+      })
+      .then((response) => {
+        const doiTicket = response.body.tickets?.findLast((ticket) => ticket.type === 'DoiRequest');
+        if (!doiTicket) {
+          throw new Error(`No DoiRequest ticket found for registration ${identifier}`);
+        }
+
+        // ticket.id is a full URL, so PUT directly to it
+        return cy.request({
+          method: 'PUT',
+          url: doiTicket.id,
+          headers,
+          body: { status: 'Completed' },
+          failOnStatusCode: true,
+          log: false,
+        });
       });
-    });
+  });
 };
 export type RegistrationData = {
-  associatedArtifacsts: Record<string, string>[];
+  associatedArtifacts: Record<string, string>[];
   identifier?: string;
   payload?: string;
   reference?: ReferenceType;

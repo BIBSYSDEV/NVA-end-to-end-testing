@@ -444,7 +444,7 @@ Then('the string contains no HTML tags', () => {
 
 // Scenario: Citation is visible for anonymous user (KR-07)
 Given('I am on a resource presentation page as an anonymous user', () => {
-  cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
     cy.visit(`/filter`, {
       auth: {
         username: devUser,

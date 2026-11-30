@@ -1,6 +1,6 @@
 import { userName } from './constants';
 
-const stage = Cypress.env('STAGE') ?? 'dev';
+const stage = Cypress.expose('STAGE') ?? 'dev';
 
 export const PERSON_API_PATH = `https://api.${stage}.nva.aws.unit.no/person`;
 export const projectApiPath = `https://api.${stage}.nva.aws.unit.no/cristin/project`;

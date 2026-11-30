@@ -1,50 +1,15 @@
 import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 import { v4 as uuid } from 'uuid';
 
-// const cognitoUri = Cypress.env('COGNITO_URI');
-// const awsAccessKeyId = Cypress.env('AWS_ACCESS_KEY_ID');
-// const awsSecretAccessKey = Cypress.env('AWS_SECRET_ACCESS_KEY');
-// const awsSessionToken = Cypress.env('AWS_SESSION_TOKEN');
-// const region = Cypress.env('AWS_REGION') ?? 'eu-west-1';
-// const clientId = Cypress.env('AWS_CLIENT_ID');
 let cognitoUri: string;
 let awsAccessKeyId: string;
 let awsSecretAccessKey: string;
 let awsSessionToken: string;
 let region: string;
 let clientId: string;
-let redirectUri: string;
+const redirectUri = 'https://e2e.nva.aws.unit.no';
 
 const secretPromises = new Map<string, Promise<string>>();
-
-const initEnv = () => {
-  if (!cognitoUri || !awsAccessKeyId || !awsSecretAccessKey || !awsSessionToken || !region || !clientId) {
-    cy.env([
-      'COGNITO_URI',
-      'AWS_ACCESS_KEY_ID',
-      'AWS_SECRET_ACCESS_KEY',
-      'AWS_SESSION_TOKEN',
-      'AWS_REGION',
-      'AWS_CLIENT_ID',
-    ]).then(
-      ({
-        cognitoUriEnv,
-        awsAccessKeyIdEnv,
-        awsSecretAccessKeyEnv,
-        awsSessionTokenEnv,
-        regionEnv = 'eu-west-1',
-        clientIdEnv,
-      }) => {
-        cognitoUri = cognitoUriEnv;
-        awsAccessKeyId = awsAccessKeyIdEnv;
-        awsSecretAccessKey = awsSecretAccessKeyEnv;
-        awsSessionToken = awsSessionTokenEnv;
-        region = regionEnv;
-        clientId = clientIdEnv;
-      }
-    );
-  }
-};
 
 /**
  * Fetches a secret from AWS Secrets Manager.
@@ -53,23 +18,47 @@ const initEnv = () => {
  * A failed fetch clears the memo so the next login attempt retries.
  */
 const readSecret = (secretId: string) => {
-  if (!region || !awsAccessKeyId || !awsSecretAccessKey || !awsSessionToken) {
-    initEnv();
-  }
   if (!secretPromises.has(secretId)) {
     const promise = new Promise<string>((resolve, reject) => {
-      const secretsManager = new SecretsManagerClient({
-        region: region,
-        credentials: {
-          accessKeyId: awsAccessKeyId,
-          secretAccessKey: awsSecretAccessKey,
-          sessionToken: awsSessionToken,
-        },
-      });
-      const command = new GetSecretValueCommand({ SecretId: secretId });
-      secretsManager.send(command).then((secretResponse) => {
-        resolve(secretResponse.SecretString);
-      }, reject);
+      cy.env(
+        [
+          'COGNITO_URI',
+          'AWS_ACCESS_KEY_ID',
+          'AWS_SECRET_ACCESS_KEY',
+          'AWS_SESSION_TOKEN',
+          'AWS_REGION',
+          'AWS_CLIENT_ID',
+        ],
+        { log: false }
+      ).then(
+        ({
+          COGNITO_URI: cognitoUriEnv,
+          AWS_ACCESS_KEY_ID: awsAccessKeyIdEnv,
+          AWS_SECRET_ACCESS_KEY: awsSecretAccessKeyEnv,
+          AWS_SESSION_TOKEN: awsSessionTokenEnv,
+          AWS_REGION: regionEnv = 'eu-west-1',
+          AWS_CLIENT_ID: clientIdEnv,
+        }) => {
+          cognitoUri = cognitoUriEnv;
+          awsAccessKeyId = awsAccessKeyIdEnv;
+          awsSecretAccessKey = awsSecretAccessKeyEnv;
+          awsSessionToken = awsSessionTokenEnv;
+          region = regionEnv;
+          clientId = clientIdEnv;
+          const secretsManager = new SecretsManagerClient({
+            region: region,
+            credentials: {
+              accessKeyId: awsAccessKeyId,
+              secretAccessKey: awsSecretAccessKey,
+              sessionToken: awsSessionToken,
+            },
+          });
+          const command = new GetSecretValueCommand({ SecretId: secretId });
+          secretsManager.send(command).then((secretResponse) => {
+            resolve(secretResponse.SecretString);
+          }, reject);
+        }
+      );
     });
     promise.catch(() => {
       secretPromises.delete(secretId);
@@ -82,12 +71,9 @@ const readSecret = (secretId: string) => {
 /** The password shared by the test users that log in with a password. */
 const readPassword = () => readSecret('TestUserPassword');
 
-const storageKey = (suffix: string) =>  {
-  if(!clientId) {
-    initEnv();
-  }
+const storageKey = (suffix: string) => {
   return `CognitoIdentityServiceProvider.${clientId}.${suffix}`;
-}
+};
 
 /** The localStorage key holding the Cognito access token for the given user. */
 export const accessTokenKey = (userId: string) => storageKey(`${userId}.accessToken`);
@@ -98,7 +84,7 @@ export const accessTokenKey = (userId: string) => storageKey(`${userId}.accessTo
  * and at the start of session setup, which begins on about:blank.
  */
 export const visitApp = () => {
-  cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
     cy.visit('/filter', {
       auth: {
         username: devUser,
@@ -182,6 +168,7 @@ const exchangeCodeForTokens = (code: string) => {
       'code': code,
     },
     followRedirect: false,
+    log: false,
   });
 };
 
@@ -241,20 +228,19 @@ export const validateSession = (userId: string) => {
 };
 
 /**
- * Repopulates Cypress.env('accessToken') and Cypress.env('CURRENT_USER') from
- * the restored localStorage. Cypress.env does not survive spec boundaries while
- * the session cache does, so this must run on every login, including cache hits.
+ * Yields the logged-in user's access token, read on demand from the localStorage
+ * that cy.session restores. The token is never copied into Cypress env/expose
+ * values or written to the command log.
  */
-export const exposeAccessToken = (userId: string) => {
-  cy.window().then((win) => {
-    const accessToken = win.localStorage.getItem(accessTokenKey(userId));
+export const getAccessToken = (): Cypress.Chainable<string> =>
+  cy.window({ log: false }).then((win) => {
+    const userId = win.localStorage.getItem(storageKey('LastAuthUser'));
+    const accessToken = userId && win.localStorage.getItem(accessTokenKey(userId));
     if (!accessToken) {
-      throw new Error(`No access token in localStorage after session restore for ${userId}`);
+      throw new Error('No access token in localStorage. Log in first with cy.login().');
     }
-    Cypress.env('accessToken', accessToken);
-    Cypress.env('CURRENT_USER', userId);
+    return accessToken;
   });
-};
 
 /**
  * Posts username and password to the Cognito hosted login and yields the
@@ -284,6 +270,7 @@ const getCode = (userName: string, password: string) => {
       headers: headers,
       body: data,
       followRedirect: false,
+      log: false,
     })
     .then((response) => {
       const location = response.status === 302 ? response.redirectedToUrl : undefined;

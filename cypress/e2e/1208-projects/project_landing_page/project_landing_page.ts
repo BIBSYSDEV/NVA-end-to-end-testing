@@ -2,7 +2,7 @@
 
 import { userUnitProjectManager } from '../../../support/constants';
 import { dataTestId } from '../../../support/dataTestIds';
-import { DataTable, Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
+import { Before, DataTable, Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
 
 const panelHeadings = {
   'Participants': 'Project participants',
@@ -34,13 +34,13 @@ const selectProject = (user) => {
 
 // Scenario: An Anonymous User searches for a Project
 Given('An Anonymous User is on the NVA start page', () => {
-  cy.setLocalStorage('i18nextLng', 'eng');
-  cy.setLocalStorage('previouslyLoggedIn', 'true');
-  cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: user, DEVPASSWORD: password }) => {
+    cy.setLocalStorage('i18nextLng', 'eng');
+    cy.setLocalStorage('previouslyLoggedIn', 'true');
     cy.visit('/filter', {
       auth: {
-        username: devUser,
-        password: devPassword,
+        username: user,
+        password: password,
       },
       failOnStatusCode: false,
     });
@@ -61,13 +61,13 @@ Then('a search result with the Project is displayed', () => {
 
 //     Scenario: User opens Landing Page for Project
 When("A Anonymous User opens a Project's Landing Page", () => {
-  cy.setLocalStorage('i18nextLng', 'eng');
-  cy.setLocalStorage('previouslyLoggedIn', 'true');
-  cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: user, DEVPASSWORD: password }) => {
+    cy.setLocalStorage('i18nextLng', 'eng');
+    cy.setLocalStorage('previouslyLoggedIn', 'true');
     cy.visit('/', {
       auth: {
-        username: devUser,
-        password: devPassword,
+        username: user,
+        password: password,
       },
     });
   });

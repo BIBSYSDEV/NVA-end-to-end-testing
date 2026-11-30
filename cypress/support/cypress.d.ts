@@ -10,6 +10,11 @@ declare global {
        * @example cy.login('test-user-with-author@test.no')
        */
       login(userId: string): Chainable<string>;
+      /**
+       * Yields the logged-in user's access token from localStorage.
+       * Never log the yielded value.
+       */
+      getAccessToken(): Chainable<string>;
       getNvaUserName(): String;
       /**
        * Get element by data-testid

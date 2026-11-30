@@ -7,6 +7,9 @@ export default defineConfig({
   projectId: 'a6w1e7',
   env: {
     tags: 'not @ignore',
+    'USER': process.env.DEVUSER,
+    'PASSWORD': process.env.DEVPASSWORD,
+    'STAGE': process.env.STAGE,
   },
   defaultCommandTimeout: 30000,
   viewportWidth: 1600,

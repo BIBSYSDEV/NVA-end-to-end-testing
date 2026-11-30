@@ -36,7 +36,7 @@ Given('a user with the {string} role is logged in', (role: string) => {
   cy.login(userId);
 });
 When('they look at any page in NVA', () => {
-  cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
     cy.visit(`/`, {
       auth: {
         username: devUser,
@@ -57,7 +57,7 @@ When('they see the Language selector', () => {
 // @344
 // Scenario: Unauthenticated User sees menu
 Given('that the User is not logged in', () => {
-  cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
     cy.visit(`/`, {
       auth: {
         username: devUser,

@@ -149,7 +149,7 @@ Then('the request is listed in Curator Worklist', () => {
   cy.getDataTestId(dataTestId.header.menuButton).click();
   cy.getDataTestId(dataTestId.header.logOutLink).click();
   cy.login(userUnitCuratorDraftDoi);
-  cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
     cy.visit(`/`, {
       auth: {
         username: devUser,

@@ -12,7 +12,7 @@ import { Given, When, Then, DataTable, BeforeAll } from '@badeball/cypress-cucum
 
 const visitStartPage = () => {
   cy.setLocalStorage('i18nextLng', 'eng');
-  cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
     cy.visit('/', {
       auth: {
         username: devUser,
@@ -49,7 +49,7 @@ BeforeAll(() => initData());
 //      Scenario: An anonymous User opens start page and sees search results
 Given('an anonymous User', () => {});
 When('they open the start page', () => {
-  cy.env(['DEVUSER', 'DEVPASSWORD']).then(({ devUser, devPassword }) => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
     cy.visit('/', {
       auth: {
         username: devUser,
