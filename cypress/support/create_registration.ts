@@ -233,7 +233,7 @@ export const registrationBuilder = () => {
 
             body: newPayload,
             failOnStatusCode: true,
-            })
+          })
           .then((response) => {
             this.identifier = response.body.identifier;
             this.payload = response.body;
@@ -505,7 +505,7 @@ export const unpublishPublication = (registrationId: string) => {
         },
         body: { type: 'UnpublishPublicationRequest', comment: 'Comment' },
         log: false,
-        }).then(() => {
+      }).then(() => {
         resolve(null);
       });
     });
