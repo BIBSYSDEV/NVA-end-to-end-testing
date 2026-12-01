@@ -96,7 +96,7 @@ Given('Institutions publications policy is "Registrator can only publish metadat
     const registrationBuilder = builder as RegistrationData;
     cy.wrap(uploadFileToRegistration(registrationBuilder.identifier, fileName)).then((file) => {
       const uploadedFile = file as FileType;
-      registrationBuilder.associatedArtifacsts.push({
+      registrationBuilder.associatedArtifacts.push({
         identifier: uploadedFile.identifier,
         type: 'PendingOpenFile',
         license: 'https://creativecommons.org/licenses/by/4.0/',

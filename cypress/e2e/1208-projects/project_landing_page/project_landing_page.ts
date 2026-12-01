@@ -2,12 +2,7 @@
 
 import { userUnitProjectManager } from '../../../support/constants';
 import { dataTestId } from '../../../support/dataTestIds';
-import { Before, DataTable, Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
-
-const panelHeadings = {
-  'Participants': 'Project participants',
-  'Associated Projects': 'Related projects',
-};
+import { DataTable, Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
 
 const users = {
   'Project Manager': userUnitProjectManager,
