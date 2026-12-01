@@ -1,7 +1,6 @@
 export const orcidBaseUrl = Cypress.expose('REACT_APP_ORCID_BASE_URL');
 export const orcidUserInfoUrl = `${orcidBaseUrl}/oauth/userinfo`;
 const orcidClientId = Cypress.expose('REACT_APP_ORCID_CLIENT_ID');
-// export const orcidSignInUrl = `${orcidBaseUrl}/signin?oauth&client_id=${orcidClientId}&response_type=token&scope=openid&redirect_uri=${process.env.REACT_APP_ORCID_REDIRECT_URI}`;
 export const feideIdentityProvider = 'FeideIdentityProvider';
 
 export const feideIdQualifier = 'feideid';
