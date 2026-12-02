@@ -8,8 +8,6 @@ export default defineConfig({
   projectId: 'a6w1e7',
   env: {},
   expose: {
-    'DEVUSER': process.env.DEVUSER,
-    'DEVPASSWORD': process.env.DEVPASSWORD,
     'STAGE': process.env.STAGE,
     tags: 'not @ignore',
   },

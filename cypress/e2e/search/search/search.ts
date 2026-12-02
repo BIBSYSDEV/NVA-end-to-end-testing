@@ -13,7 +13,7 @@ import { visitApp } from '../../../support/login';
 
 const visitStartPage = () => {
   cy.setLocalStorage('i18nextLng', 'eng');
-  visitApp();
+  visitApp('/');
   cy.getDataTestId(dataTestId.frontPage.registrationsLink).click();
 };
 
@@ -43,7 +43,7 @@ BeforeAll(() => initData());
 //      Scenario: An anonymous User opens start page and sees search results
 Given('an anonymous User', () => {});
 When('they open the start page', () => {
-  visitApp();
+  visitApp('/');
 
   cy.getDataTestId(dataTestId.frontPage.registrationsLink).click();
   cy.getDataTestId(dataTestId.frontPage.searchInputField).should('be.visible');

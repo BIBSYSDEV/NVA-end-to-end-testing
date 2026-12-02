@@ -18,9 +18,9 @@ const accessTokenKey = (userId: string) => storageKey(`${userId}.accessToken`);
  * Needed after cy.session, which always leaves the browser on a blank page,
  * and at the start of session setup, which begins on about:blank.
  */
-export const visitApp = () => {
+export const visitApp = (path = '/filter') => {
   cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER, DEVPASSWORD }) => {
-    cy.visit('/filter', {
+    cy.visit(path, {
       auth: { username: DEVUSER, password: DEVPASSWORD },
       failOnStatusCode: false,
     });
