@@ -233,6 +233,7 @@ export const registrationBuilder = () => {
 
             body: newPayload,
             failOnStatusCode: true,
+            log: false,
           })
           .then((response) => {
             this.identifier = response.body.identifier;
@@ -262,6 +263,7 @@ export const registrationBuilder = () => {
 
             body: this.payload,
             failOnStatusCode: true,
+            log: false,
           })
           .then(() => this)
       );
@@ -884,6 +886,7 @@ export const requestDoi = (identifier: string, message?: string): Cypress.Chaina
       },
       body,
       failOnStatusCode: true,
+      log: false,
     })
   );
 };

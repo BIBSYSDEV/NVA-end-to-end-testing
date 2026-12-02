@@ -39,13 +39,6 @@ Cypress.Commands.add('login', (userId: string) => {
 
 Cypress.Commands.add('getAccessToken', getAccessToken);
 
-Cypress.Commands.add('getNvaUserName', () => {
-  cy.getAccessToken().then((accessToken) => {
-    const payload = decodeJwtPayload(accessToken);
-    return payload['custom:nvaUsername'];
-  });
-});
-
 Cypress.Commands.add('startRegistrationWithLink', (doiLink) => {
   cy.getDataTestId(dataTestId.header.newRegistrationLink).click({
     force: true,
@@ -668,14 +661,7 @@ Cypress.Commands.add('filterMessages', (messageType) => {
 Cypress.Commands.add('searchFor', (searchTerm: string) => {
   cy.getDataTestId(dataTestId.common.skeleton).should('not.exist');
   cy.url().then((url) => {
-    cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
-      cy.visit(url + '?from=0&results=50', {
-        auth: {
-          username: devUser,
-          password: devPassword,
-        },
-      });
-    });
+    visitApp();
   });
   cy.getDataTestId(dataTestId.startPage.searchField).type(`{selectall}{del}${searchTerm}{enter}`);
   cy.getDataTestId(dataTestId.common.skeleton).should('not.exist');
@@ -689,72 +675,6 @@ Cypress.Commands.add('searchFor', (searchTerm: string) => {
     }
   });
   cy.get('a').filter(`:contains(${searchTerm})`).first().click();
-});
-
-Cypress.Commands.add('createRegistrationViaApi', (title: string, category?: string, status?: 'DRAFT' | 'PUBLISHED') => {
-  const publicationStatus = status ?? 'PUBLISHED';
-  const publicationType = category ?? CategoryTypes.ACADEMIC_ARTICLE;
-
-  cy.getAccessToken().then((accessToken) => {
-    // Load the fixture and override necessary fields
-    cy.fixture('save_registration.json').then((fixture) => {
-      const registrationPayload = {
-        ...fixture,
-        type: 'Publication',
-        status: publicationStatus,
-        entityDescription: {
-          ...fixture.entityDescription,
-          mainTitle: title,
-          reference: {
-            ...fixture.entityDescription.reference,
-            publicationContext: getPublicationContext(publicationType),
-            publicationInstance: {
-              ...fixture.entityDescription.reference.publicationInstance,
-              type: publicationType,
-            },
-          },
-        },
-      };
-
-      cy.request({
-        method: 'POST',
-        url: `${Cypress.config().baseUrl}publication`,
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: registrationPayload,
-        failOnStatusCode: false,
-        log: false,
-      }).then((response) => {
-        if (response.status === 201 || response.status === 200) {
-          cy.log(`✅ Registration created: ${title}`);
-          cy.wrap(response.body.identifier).as('registrationId');
-
-          // If status is PUBLISHED, publish the registration
-          if (publicationStatus === 'PUBLISHED' && response.body.identifier) {
-            cy.request({
-              method: 'PUT',
-              url: `${Cypress.config().baseUrl}publication/${response.body.identifier}/publish`,
-              headers: {
-                'Authorization': `Bearer ${accessToken}`,
-                'Content-Type': 'application/json',
-              },
-              failOnStatusCode: false,
-              log: false,
-            }).then(() => {
-              cy.log(`✅ Registration published: ${title}`);
-            });
-          }
-
-          return response.body;
-        } else {
-          cy.log(`❌ Failed to create registration: ${response.status}`);
-          throw new Error(`Failed to create registration: ${response.statusText}`);
-        }
-      });
-    });
-  });
 });
 
 // Helper function to get publication context based on type

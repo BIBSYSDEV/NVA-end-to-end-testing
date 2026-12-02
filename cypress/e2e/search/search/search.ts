@@ -9,17 +9,11 @@ import {
 import { dataTestId } from '../../../support/dataTestIds';
 import { v4 as uuid } from 'uuid';
 import { Given, When, Then, DataTable, BeforeAll } from '@badeball/cypress-cucumber-preprocessor';
+import { visitApp } from '../../../support/login';
 
 const visitStartPage = () => {
   cy.setLocalStorage('i18nextLng', 'eng');
-  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
-    cy.visit('/', {
-      auth: {
-        username: devUser,
-        password: devPassword,
-      },
-    });
-  });
+  visitApp();
   cy.getDataTestId(dataTestId.frontPage.registrationsLink).click();
 };
 
@@ -49,14 +43,8 @@ BeforeAll(() => initData());
 //      Scenario: An anonymous User opens start page and sees search results
 Given('an anonymous User', () => {});
 When('they open the start page', () => {
-  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
-    cy.visit('/', {
-      auth: {
-        username: devUser,
-        password: devPassword,
-      },
-    });
-  });
+  visitApp();
+
   cy.getDataTestId(dataTestId.frontPage.registrationsLink).click();
   cy.getDataTestId(dataTestId.frontPage.searchInputField).should('be.visible');
   cy.getDataTestId(dataTestId.common.skeleton).should('not.exist');

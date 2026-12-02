@@ -2,14 +2,16 @@ import { defineConfig } from 'cypress';
 import createBundler from '@bahmutov/cypress-esbuild-preprocessor';
 import { addCucumberPreprocessorPlugin, afterSpecHandler } from '@badeball/cypress-cucumber-preprocessor';
 import { createEsbuildPlugin } from '@badeball/cypress-cucumber-preprocessor/esbuild';
+import { createSecretReader, fetchCognitoTokens, requireEnv } from './cypress/tasks/cognito';
 
 export default defineConfig({
   projectId: 'a6w1e7',
-  env: {
-    tags: 'not @ignore',
-    'USER': process.env.DEVUSER,
-    'PASSWORD': process.env.DEVPASSWORD,
+  env: {},
+  expose: {
+    'DEVUSER': process.env.DEVUSER,
+    'DEVPASSWORD': process.env.DEVPASSWORD,
     'STAGE': process.env.STAGE,
+    tags: 'not @ignore',
   },
   defaultCommandTimeout: 30000,
   viewportWidth: 1600,
@@ -37,6 +39,24 @@ export default defineConfig({
           console.error(`cucumber afterSpecHandler failed for ${spec.relative}:`, error);
         }
       });
+
+      // AWS credentials, the Cognito URI and the passwords stay in Node; see cypress/tasks/cognito.ts.
+      const readSecret = createSecretReader(config.env);
+      on('task', {
+        readSecret,
+        async cognitoLogin(userId: string) {
+          return fetchCognitoTokens({
+            cognitoUri: requireEnv(config.env, 'COGNITO_URI'),
+            clientId: requireEnv(config.env, 'AWS_CLIENT_ID'),
+            userId,
+            password: await readSecret('TestUserPassword'),
+          });
+        },
+      });
+
+      // The app client ID is public (it is sent in the login URL), and the browser
+      // needs it to build the Amplify localStorage keys.
+      config.expose.COGNITO_CLIENT_ID = config.env.AWS_CLIENT_ID;
 
       on(
         'file:preprocessor',

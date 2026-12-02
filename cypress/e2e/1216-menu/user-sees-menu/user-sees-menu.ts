@@ -10,6 +10,7 @@ import {
 import { mainButtons } from '../../../support/data_testid_constants';
 import { dataTestId } from '../../../support/dataTestIds';
 import { Given, When, Then, DataTable } from '@badeball/cypress-cucumber-preprocessor';
+import { visitApp } from '../../../support/login';
 
 // Feature: User sees menu
 
@@ -36,14 +37,7 @@ Given('a user with the {string} role is logged in', (role: string) => {
   cy.login(userId);
 });
 When('they look at any page in NVA', () => {
-  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER: devUser, DEVPASSWORD: devPassword }) => {
-    cy.visit(`/`, {
-      auth: {
-        username: devUser,
-        password: devPassword,
-      },
-    });
-  });
+  visitApp();
 });
 When('they see Menu items:', (dataTable: DataTable) => {
   cy.testDataTestidList(dataTable, mainButtons);
