@@ -19,12 +19,11 @@ const accessTokenKey = (userId: string) => storageKey(`${userId}.accessToken`);
  * and at the start of session setup, which begins on about:blank.
  */
 export const visitApp = () => {
-  cy.visit('/filter', {
-    auth: {
-      username: Cypress.expose('DEVUSER'),
-      password: Cypress.expose('DEVPASSWORD'),
-    },
-    failOnStatusCode: false,
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER, DEVPASSWORD }) => {
+    cy.visit('/filter', {
+      auth: { username: DEVUSER, password: DEVPASSWORD },
+      failOnStatusCode: false,
+    });
   });
 };
 
