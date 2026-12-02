@@ -98,17 +98,17 @@ def seed_policy(policy: dict, customers: dict, table_name: str, dry_run: bool) -
     allowed_identifier_names = policy['allowedIdentifierNames']
     source_configs = [to_source_config(source_config)
                       for source_config in policy['sourceConfigs']]
-    base_uris = [describe_source(source_config) for source_config in source_configs]
+    source_descriptions = [describe_source(source_config) for source_config in source_configs]
 
     if dry_run:
         print(f'Would let {customer_identifier} write {allowed_identifier_names} '
-              f'with sources under {base_uris}')
+              f'with sources under {source_descriptions}')
         return
 
     put_identifier_policy(table_name, customer_identifier, allowed_identifier_names,
                           source_configs)
     print(f'{customer_identifier} may write {allowed_identifier_names} '
-          f'with sources under {base_uris}')
+          f'with sources under {source_descriptions}')
 
 
 def run(policies_file: str = DEFAULT_POLICIES_FILE, dry_run: bool = False) -> None:
