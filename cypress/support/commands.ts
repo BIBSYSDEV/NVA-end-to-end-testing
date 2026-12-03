@@ -661,7 +661,7 @@ Cypress.Commands.add('filterMessages', (messageType) => {
 Cypress.Commands.add('searchFor', (searchTerm: string) => {
   cy.getDataTestId(dataTestId.common.skeleton).should('not.exist');
   cy.url().then((url) => {
-    visitApp('/');
+    visitApp(url + '?from=0&results=50');
   });
   cy.getDataTestId(dataTestId.startPage.searchField).type(`{selectall}{del}${searchTerm}{enter}`);
   cy.getDataTestId(dataTestId.common.skeleton).should('not.exist');
