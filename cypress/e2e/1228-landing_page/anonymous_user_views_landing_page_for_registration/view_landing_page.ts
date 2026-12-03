@@ -40,7 +40,7 @@ Given('there is a published Registration in NVA', () => {
 // @881
 // Scenario: Anonymous User views Landing Page for Registration
 When('an Anonymous user navigates to a Landing Page for a Resource', () => {
-    visitApp('/');
+  visitApp('/');
   cy.getDataTestId(dataTestId.frontPage.registrationsLink).click();
   cy.getDataTestId(dataTestId.common.skeleton).should('not.exist');
   cy.searchFor(landing_page_registration_title);
