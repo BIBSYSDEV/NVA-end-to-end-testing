@@ -8,6 +8,7 @@ Install samlauth
 Set environment variables:
 CYPRESS_AWS_USER_POOL_ID (from AWS)
 CYPRESS_AWS_CLIENT_ID (from AWS)
+CYPRESS_COGNITO_URI (from AWS, SSM parameter /NVA/CognitoUri)
 CYPRESS_DEVPASSWORD
 CYPRESS_DEVUSER
 

@@ -28,6 +28,7 @@ import {
   RegistrationData,
   uploadFileToRegistration,
 } from '../../../support/create_registration';
+import { visitApp } from '../../../support/login';
 
 const UPLOADED_FILE = 'UploadedFile';
 const PENDING_OPEN_FILE = 'PendingOpenFile';
@@ -172,12 +173,7 @@ When('the user have the role {string}', (userRole: string) => {
   if (userRole !== 'Everyone else') {
     cy.login(users[userRole]);
   } else {
-    cy.visit('/filter', {
-      auth: {
-        username: Cypress.env('DEVUSER'),
-        password: Cypress.env('DEVPASSWORD'),
-      },
-    });
+    visitApp();
   }
 });
 When('the user attempts to "write-metadata"', () => {

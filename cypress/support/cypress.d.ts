@@ -10,7 +10,11 @@ declare global {
        * @example cy.login('test-user-with-author@test.no')
        */
       login(userId: string): Chainable<string>;
-      getNvaUserName(): String;
+      /**
+       * Yields the logged-in user's access token from localStorage.
+       * Never log the yielded value.
+       */
+      getAccessToken(): Chainable<string>;
       /**
        * Get element by data-testid
        *
@@ -69,7 +73,6 @@ declare global {
        * @param status - Registration status: 'DRAFT' or 'PUBLISHED' (defaults to 'PUBLISHED')
        * @example cy.createRegistrationViaApi('My Article', CategoryTypes.ACADEMIC_ARTICLE, 'PUBLISHED')
        */
-      createRegistrationViaApi(title: string, category?: string, status?: 'DRAFT' | 'PUBLISHED'): Chainable<any>;
       getWorklistItem(title: string): Chainable<JQuery<HTMLElement>>;
       getNVIWorklistItem(title: string): Chainable<JQuery<HTMLElement>>;
 

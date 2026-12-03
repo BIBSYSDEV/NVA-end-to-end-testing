@@ -1,81 +1,43 @@
-import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
-import { v4 as uuid } from 'uuid';
-
-const cognitoUri = Cypress.env('COGNITO_URI');
-const awsAccessKeyId = Cypress.env('AWS_ACCESS_KEY_ID');
-const awsSecretAccessKey = Cypress.env('AWS_SECRET_ACCESS_KEY');
-const awsSessionToken = Cypress.env('AWS_SESSION_TOKEN');
-const region = Cypress.env('AWS_REGION') ?? 'eu-west-1';
-const clientId = Cypress.env('AWS_CLIENT_ID');
-const redirectUri = 'https://e2e.nva.aws.unit.no';
-
-const secretPromises = new Map<string, Promise<string>>();
+import type { CognitoTokens } from '../tasks/cognito';
 
 /**
- * Fetches a secret from AWS Secrets Manager.
- * Lazy and memoized per secret: specs that run entirely on cached sessions never
- * call Secrets Manager and therefore do not need valid AWS credentials.
- * A failed fetch clears the memo so the next login attempt retries.
+ * Fetches a secret from AWS Secrets Manager through the readSecret task in
+ * cypress.config.ts, so the AWS credentials stay in the Node process.
+ * Not logged, to keep the secret out of the command log.
  */
-const readSecret = (secretId: string) => {
-  if (!secretPromises.has(secretId)) {
-    const promise = new Promise<string>((resolve, reject) => {
-      const secretsManager = new SecretsManagerClient({
-        region: region,
-        credentials: {
-          accessKeyId: awsAccessKeyId,
-          secretAccessKey: awsSecretAccessKey,
-          sessionToken: awsSessionToken,
-        },
-      });
-      const command = new GetSecretValueCommand({ SecretId: secretId });
-      secretsManager.send(command).then((secretResponse) => {
-        resolve(secretResponse.SecretString);
-      }, reject);
-    });
-    promise.catch(() => {
-      secretPromises.delete(secretId);
-    });
-    secretPromises.set(secretId, promise);
-  }
-  return secretPromises.get(secretId);
-};
+const readSecret = (secretId: string) => cy.task<string>('readSecret', secretId, { log: false });
 
-/** The password shared by the test users that log in with a password. */
-const readPassword = () => readSecret('TestUserPassword');
-
-const storageKey = (suffix: string) => `CognitoIdentityServiceProvider.${clientId}.${suffix}`;
+const storageKey = (suffix: string) =>
+  `CognitoIdentityServiceProvider.${Cypress.expose('COGNITO_CLIENT_ID')}.${suffix}`;
 
 /** The localStorage key holding the Cognito access token for the given user. */
-export const accessTokenKey = (userId: string) => storageKey(`${userId}.accessToken`);
+const accessTokenKey = (userId: string) => storageKey(`${userId}.accessToken`);
 
 /**
  * Loads the app at /filter behind the dev basic auth.
  * Needed after cy.session, which always leaves the browser on a blank page,
  * and at the start of session setup, which begins on about:blank.
  */
-export const visitApp = () => {
-  cy.visit('/filter', {
-    auth: {
-      username: Cypress.env('DEVUSER'),
-      password: Cypress.env('DEVPASSWORD'),
-    },
-    failOnStatusCode: false,
+export const visitApp = (path = '/filter') => {
+  cy.env(['DEVUSER', 'DEVPASSWORD'], { log: false }).then(({ DEVUSER, DEVPASSWORD }) => {
+    cy.visit(path, {
+      auth: { username: DEVUSER, password: DEVPASSWORD },
+      failOnStatusCode: false,
+    });
   });
 };
 
 /**
- * cy.session setup: runs the full Cognito OAuth flow and stores the resulting
- * authentication state in localStorage. Only runs on session cache misses.
- * Visits the app first so the localStorage writes land on the baseUrl origin,
- * since cy.session snapshots storage per origin.
+ * cy.session setup: runs the Cognito OAuth flow in Node (the cognitoLogin task)
+ * and stores the resulting authentication state in localStorage. Only runs on
+ * session cache misses. Visits the app first so the localStorage writes land on
+ * the baseUrl origin, since cy.session snapshots storage per origin.
  */
 export const sessionLoginSetup = (userId: string) => {
   visitApp();
-  cy.wrap(readPassword(), { log: false })
-    .then((password: string) => getCode(userId, password))
-    .then((code: string) => exchangeCodeForTokens(code))
-    .then((response) => storeAuthenticationState(userId, response.body));
+  cy.task<CognitoTokens>('cognitoLogin', userId, { log: false }).then((tokens) =>
+    storeAuthenticationState(userId, tokens)
+  );
 };
 
 /**
@@ -97,7 +59,7 @@ export const loginThroughFeide = (feideName: string) => {
     pathname: '/oauth/authorization',
     query: { reauthentication: /./ },
   }).as('returnFromFeide');
-  cy.wrap(readSecret('FeideTestUserPassword'), { log: false }).then((password: string) => {
+  readSecret('FeideTestUserPassword').then((password) => {
     cy.origin('https://auth.dataporten.no', () => {
       cy.get('a[href*="testusers.feide.no"]').click();
     });
@@ -122,35 +84,17 @@ export const loginThroughFeide = (feideName: string) => {
   });
 };
 
-/** Exchanges an OAuth authorization code for Cognito tokens. */
-const exchangeCodeForTokens = (code: string) => {
-  return cy.request({
-    url: `${cognitoUri}/oauth2/token`,
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: {
-      'grant_type': 'authorization_code',
-      'client_id': clientId,
-      'redirect_uri': redirectUri,
-      'code': code,
-    },
-    followRedirect: false,
-  });
-};
-
 /**
  * Writes the localStorage state the SPA reads on startup to treat the user as
  * logged in: the Amplify CognitoIdentityServiceProvider keys plus app flags.
  * Clears storage first to drop keys the app wrote during the setup visit.
  */
-const storeAuthenticationState = (userId: string, tokens: Record<string, string>) => {
+const storeAuthenticationState = (userId: string, tokens: CognitoTokens) => {
   cy.window().then((win) => {
     win.localStorage.clear();
-    win.localStorage.setItem(accessTokenKey(userId), tokens['access_token']);
-    win.localStorage.setItem(storageKey(`${userId}.idToken`), tokens['id_token']);
-    win.localStorage.setItem(storageKey(`${userId}.refreshToken`), tokens['refresh_token']);
+    win.localStorage.setItem(accessTokenKey(userId), tokens.access_token);
+    win.localStorage.setItem(storageKey(`${userId}.idToken`), tokens.id_token);
+    win.localStorage.setItem(storageKey(`${userId}.refreshToken`), tokens.refresh_token);
     win.localStorage.setItem(storageKey('LastAuthUser'), userId);
     win.localStorage.setItem(
       storageKey(`${userId}.signInDetails`),
@@ -196,64 +140,16 @@ export const validateSession = (userId: string) => {
 };
 
 /**
- * Repopulates Cypress.env('accessToken') and Cypress.env('CURRENT_USER') from
- * the restored localStorage. Cypress.env does not survive spec boundaries while
- * the session cache does, so this must run on every login, including cache hits.
+ * Yields the logged-in user's access token, read on demand from the localStorage
+ * that cy.session restores. The token is never copied into Cypress env/expose
+ * values or written to the command log.
  */
-export const exposeAccessToken = (userId: string) => {
-  cy.window().then((win) => {
-    const accessToken = win.localStorage.getItem(accessTokenKey(userId));
+export const getAccessToken = (): Cypress.Chainable<string> =>
+  cy.window({ log: false }).then((win) => {
+    const userId = win.localStorage.getItem(storageKey('LastAuthUser'));
+    const accessToken = userId && win.localStorage.getItem(accessTokenKey(userId));
     if (!accessToken) {
-      throw new Error(`No access token in localStorage after session restore for ${userId}`);
+      throw new Error('No access token in localStorage. Log in first with cy.login().');
     }
-    Cypress.env('accessToken', accessToken);
-    Cypress.env('CURRENT_USER', userId);
+    return accessToken;
   });
-};
-
-/**
- * Posts username and password to the Cognito hosted login and yields the
- * authorization code from the 302 redirect. Fails when the login does not
- * redirect, e.g. on a wrong password or a Cognito error page.
- */
-const getCode = (userName: string, password: string) => {
-  const url = generateUrl();
-  const randomUuid = uuid();
-  const headers = {
-    'Cookie': `XSRF-TOKEN=${randomUuid}`,
-    'Origin': cognitoUri,
-    'Content-Type': 'application/x-www-form-urlencoded',
-    'Referer': url,
-  };
-
-  const data = {
-    '_csrf': randomUuid,
-    'username': userName,
-    'password': password,
-  };
-
-  return cy
-    .request({
-      url: url,
-      method: 'POST',
-      headers: headers,
-      body: data,
-      followRedirect: false,
-    })
-    .then((response) => {
-      const location = response.status === 302 ? response.redirectedToUrl : undefined;
-      if (!location) {
-        throw new Error(`Cognito login did not redirect with an authorization code (status ${response.status})`);
-      }
-      return location.replace('https://e2e.nva.aws.unit.no/?code=', '');
-    });
-};
-
-/** Builds the Cognito hosted-UI login URL for the authorization code flow. */
-const generateUrl = () => {
-  const baseUrl = `${cognitoUri}/login`;
-  const queryString = `client_id=${encodeURIComponent(clientId)}&response_type=code&scope=${encodeURIComponent(
-    'email https://api.nva.unit.no/scopes/frontend openid phone profile'
-  )}&redirect_uri=${encodeURIComponent(redirectUri)}`;
-  return `${baseUrl}?${queryString}`;
-};

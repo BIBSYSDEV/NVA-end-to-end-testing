@@ -12,6 +12,7 @@ import { v4 as uuid } from 'uuid';
 import { CategoryTypes, ContributorTypes, TestUsers, userName } from '../../../support/constants';
 import { dataTestId } from '../../../support/dataTestIds';
 import { currentYear } from '../../../support/commands';
+import { visitApp } from '../../../support/login';
 
 const articleTitleUuid = uuid();
 const bookTitleUuid = uuid();
@@ -444,13 +445,7 @@ Then('the string contains no HTML tags', () => {
 
 // Scenario: Citation is visible for anonymous user (KR-07)
 Given('I am on a resource presentation page as an anonymous user', () => {
-  cy.visit(`/filter`, {
-    auth: {
-      username: Cypress.env('DEVUSER'),
-      password: Cypress.env('DEVPASSWORD'),
-    },
-    failOnStatusCode: false,
-  });
+  visitApp();
 
   cy.searchFor(articleTitleUuid);
 });

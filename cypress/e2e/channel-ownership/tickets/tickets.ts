@@ -22,16 +22,6 @@ import {
 const claimedChannel = 'SINTEF akademisk forlag';
 const fileName = 'example.txt';
 
-// BeforeAll(() => {
-//   cy.login(userEditorSintef);
-//   cy.editChannelClaims();
-//   cy.get('table').then(($body) => {
-//     if (!$body.text().includes(claimedChannel)) {
-//       cy.claimChannel(claimedChannel);
-//     }
-//   });
-// });
-
 //   Background:
 Given('metadata registered on a claimed channel', () => {});
 Given('the channel claim has an allow-all policy for registering metadata', () => {});
@@ -69,7 +59,9 @@ Then('a ticket is sent to curators at the channel owner', () => {});
 Then('a ticket is not sent to curators at Registrators institution', () => {});
 
 //   Scenario: Ticket sent to Channel owner, not contributors institution
-Given('a contributor not from the channel owner', () => {});
+Given('a contributor not from the channel owner', () => {
+  cy.login(userUnitWithAuthor);
+});
 // When ('metadata is registered', () => {});
 Then('a ticket is not sent to curators at contributors institution', () => {});
 // Then ('a ticket is sent to curators at the channel owner', () => {});

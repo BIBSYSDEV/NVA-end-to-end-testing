@@ -3,6 +3,7 @@ import { CategoryTypes, userName, userUnitCuratorDraftDoi, userUnitDraftDoi2 } f
 import { dataTestId } from '../../../support/dataTestIds';
 import { Given, When, Then } from '@badeball/cypress-cucumber-preprocessor';
 import { createPublicationUsingAPI, NviLevels } from '../../../support/create_registration';
+import { visitApp } from '../../../support/login';
 
 // Feature: DOI related scenarios moved from MVP feature
 
@@ -149,12 +150,8 @@ Then('the request is listed in Curator Worklist', () => {
   cy.getDataTestId(dataTestId.header.menuButton).click();
   cy.getDataTestId(dataTestId.header.logOutLink).click();
   cy.login(userUnitCuratorDraftDoi);
-  cy.visit(`/`, {
-    auth: {
-      username: Cypress.env('DEVUSER'),
-      password: Cypress.env('DEVPASSWORD'),
-    },
-  });
+  visitApp();
+
   cy.getDataTestId(dataTestId.header.tasksLink).click();
   cy.get('[data-testid^=message-title]').filter(`:contains(${publicRegistrationRequestingDoi})`).should('be.visible');
 });
