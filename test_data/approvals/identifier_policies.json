@@ -10,7 +10,8 @@
         },
         {
           "baseUri": "{fixtureBucketUrl}",
-          "authentication": { "type": "NoAuthentication" }
+          "authentication": { "type": "NoAuthentication" },
+          "mapping": "ctis-clinical-trial"
         }
       ]
     },

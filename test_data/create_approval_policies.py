@@ -5,7 +5,8 @@ an approval at a source matching one of the customer's source configs. A source 
 may start with {apiUrl} or {fixtureBucketUrl}, which are replaced by this environment's API URL
 and by the bucket serving the clinical trial fixtures, so they follow the environment the data is
 seeded in. The fixture bucket is declared in template/e2e_pipeline_template.yml and named after
-the account, as that stack exports nothing.
+the account, as that stack exports nothing. A source config may also name the mapping used to
+index and view its sources; without one the approval API falls back to a basic view.
 There is no API for registering them, so the policies are written straight to the approvals table,
 and the table name is published as /test/ApprovalsTable for the tests to find.
 
@@ -76,10 +77,19 @@ def to_base_uri(base_uri: str) -> str:
 
 
 def to_source_config(source_config: dict) -> dict:
-    return {
+    seeded_source_config = {
         'baseUri': to_base_uri(source_config['baseUri']),
         'authentication': source_config['authentication']
     }
+    if 'mapping' in source_config:
+        seeded_source_config['mapping'] = source_config['mapping']
+    return seeded_source_config
+
+
+def describe_source(source_config: dict) -> str:
+    mapping = source_config.get('mapping')
+    base_uri = source_config['baseUri']
+    return f'{base_uri} (mapping {mapping})' if mapping else base_uri
 
 
 def seed_policy(policy: dict, customers: dict, table_name: str, dry_run: bool) -> None:
@@ -88,17 +98,17 @@ def seed_policy(policy: dict, customers: dict, table_name: str, dry_run: bool) -
     allowed_identifier_names = policy['allowedIdentifierNames']
     source_configs = [to_source_config(source_config)
                       for source_config in policy['sourceConfigs']]
-    base_uris = [source_config['baseUri'] for source_config in source_configs]
+    source_descriptions = [describe_source(source_config) for source_config in source_configs]
 
     if dry_run:
         print(f'Would let {customer_identifier} write {allowed_identifier_names} '
-              f'with sources under {base_uris}')
+              f'with sources under {source_descriptions}')
         return
 
     put_identifier_policy(table_name, customer_identifier, allowed_identifier_names,
                           source_configs)
     print(f'{customer_identifier} may write {allowed_identifier_names} '
-          f'with sources under {base_uris}')
+          f'with sources under {source_descriptions}')
 
 
 def run(policies_file: str = DEFAULT_POLICIES_FILE, dry_run: bool = False) -> None:
