@@ -63,6 +63,11 @@ Resources:
             Principal: '*'
             Action: 's3:GetObject'
             Resource: !Sub '${E2ETestReportBucket.Arn}/*'
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-reports-after-30-days
+            Status: Enabled
+            ExpirationInDays: 30
   ApiTestReportBucket:
     Type: 'AWS::S3::Bucket'
     Properties:
@@ -540,3 +545,8 @@ Resources:
     Properties:
       VersioningConfiguration:
         Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: remove-artifacts-after-90-days
+            Status: Enabled
+            ExpirationInDays: 90

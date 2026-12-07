@@ -18,5 +18,7 @@ phases:
       - uv --version
   build:
     commands:
+      # clean up report messages before test runs
+      - aws s3 rm s3://$S3_BUCKET/messages --recursive
       - cd test_data
       - uv run --frozen create_test_data.py
