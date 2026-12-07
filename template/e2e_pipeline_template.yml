@@ -543,6 +543,7 @@ Resources:
   ArtifactStoreBucket:
     Type: AWS::S3::Bucket
     Properties:
+      BucketName: pipeline-artifacts-bucket
       LifecycleConfiguration:
         Rules:
           - Id: remove-artifacts-after-90-days
