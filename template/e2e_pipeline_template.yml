@@ -189,7 +189,6 @@ Resources:
     Type: AWS::CodePipeline::Pipeline
     Properties:
       PipelineType: V2
-      # A run waiting for the Testing stage is replaced by a newer one, so a burst of merges adds only one more run
       ExecutionMode: SUPERSEDED
       ArtifactStore:
         Type: S3
@@ -229,8 +228,7 @@ Resources:
               OutputArtifacts:
                 - Name: E2ESourceArtifact
               RunOrder: 1
-        # One stage, because CodePipeline lets only one run into a stage at a time. With a stage per step, the next run
-        # could recreate the test data while this run's API or E2E tests still use it.
+        # One stage, so the next run cannot recreate the test data while these tests still use it
         - Name: Testing
           Actions:
             - Name: E2ETestDataCreation
