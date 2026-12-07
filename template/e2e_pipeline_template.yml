@@ -543,10 +543,10 @@ Resources:
   ArtifactStoreBucket:
     Type: AWS::S3::Bucket
     Properties:
-      VersioningConfiguration:
-        Status: Enabled
       LifecycleConfiguration:
         Rules:
           - Id: remove-artifacts-after-90-days
             Status: Enabled
             ExpirationInDays: 90
+      VersioningConfiguration:
+        Status: Enabled
