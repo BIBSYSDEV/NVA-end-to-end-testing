@@ -7,6 +7,17 @@ updates:
       day: 'monday'
       time: '07:00'
       timezone: Europe/Oslo
+    cooldown:
+      default-days: 7
+      exclude:
+        - 'BIBSYSDEV/*'
+    commit-message:
+      prefix: 'ci'
+    groups:
+      actions-minor-and-patch:
+        update-types:
+          - 'minor'
+          - 'patch'
   # The uv executable that the test-data build installs (template/requirements-uv.txt)
   - package-ecosystem: pip
     directory: '/template'
