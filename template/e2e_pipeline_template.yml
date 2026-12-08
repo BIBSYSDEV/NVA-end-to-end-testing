@@ -51,6 +51,11 @@ Resources:
       WebsiteConfiguration:
         IndexDocument: cucumber_report.html
         ErrorDocument: cucumber_report.html
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-reports-after-30-days
+            Status: Enabled
+            ExpirationInDays: 30
   E2ETestReportBucketPolicy:
     Type: 'AWS::S3::BucketPolicy'
     Properties:
@@ -537,5 +542,17 @@ Resources:
   ArtifactStoreBucket:
     Type: AWS::S3::Bucket
     Properties:
+      LifecycleConfiguration:
+        Rules:
+          - Id: remove-artifacts-after-90-days
+            Status: Enabled
+            ExpirationInDays: 90
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+          - Id: remove-expired-delete-markers
+            Status: Enabled
+            ExpiredObjectDeleteMarker: true
       VersioningConfiguration:
         Status: Enabled
