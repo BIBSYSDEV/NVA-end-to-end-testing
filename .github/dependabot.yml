@@ -7,6 +7,17 @@ updates:
       day: 'monday'
       time: '07:00'
       timezone: Europe/Oslo
+    cooldown:
+      default-days: 7
+      exclude:
+        - 'BIBSYSDEV/*'
+    commit-message:
+      prefix: 'ci'
+    groups:
+      actions-minor-and-patch:
+        update-types:
+          - 'minor'
+          - 'patch'
   # The uv executable that the test-data build installs (template/requirements-uv.txt)
   - package-ecosystem: pip
     directory: '/template'
@@ -17,6 +28,8 @@ updates:
       timezone: Europe/Oslo
     cooldown:
       default-days: 7
+    commit-message:
+      prefix: 'build'
   - package-ecosystem: uv
     directory: '/test_data'
     schedule:
@@ -26,10 +39,13 @@ updates:
       timezone: Europe/Oslo
     cooldown:
       default-days: 7
+    commit-message:
+      prefix: 'build'
     groups:
-      python:
-        patterns:
-          - '*'
+      python-minor-and-patch:
+        update-types:
+          - 'minor'
+          - 'patch'
   - package-ecosystem: npm
     directory: '/'
     schedule:
@@ -37,33 +53,17 @@ updates:
       day: 'monday'
       time: '07:00'
       timezone: Europe/Oslo
+    open-pull-requests-limit: 10
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 10
+    commit-message:
+      prefix: 'build'
     groups:
-      aws-sdk:
-        patterns:
-          - '@aws-sdk/*'
-      aws-cdk:
-        patterns:
-          - 'aws-cdk'
-          - 'aws-cdk-lib'
-          - 'constructs'
-      cypress:
-        patterns:
-          - 'cypress'
-          - 'cypress-*'
-          - '@badeball/*'
-          - '@bahmutov/*'
-      reporting:
-        patterns:
-          - '@cucumber/*'
-      other:
-        patterns:
-          - '*'
+      npm-minor-and-patch:
         update-types:
-          - minor
-          - patch
+          - 'minor'
+          - 'patch'
+      # Security updates skip the cooldown; this puts all of them in one pull request
       security:
         applies-to: security-updates
         patterns:
