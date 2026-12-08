@@ -18,17 +18,15 @@ phases:
       - if [ -d "messages" ]; then ls -l messages; fi
       - if [ -d "messages" ]; then if [ -a messages/* ]; then  rm messages/*; fi; fi
       - if [ ! -d "messages" ]; then mkdir messages; fi
-      - aws s3 cp s3://$TESTREPORTS_BUCKET/messages messages --recursive
-      - if [ -z "$(ls -A messages)" ]; then echo "No cucumber messages found in s3://$TESTREPORTS_BUCKET/messages, cannot generate report"; exit 1; fi
+      - aws s3 cp s3://$S3_BUCKET/messages messages --recursive
+      - if [ -z "$(ls -A messages)" ]; then echo "No cucumber messages found in s3://$S3_BUCKET/messages, cannot generate report"; exit 1; fi
       - if [ ! -d "TestReport" ]; then mkdir TestReport; fi
       - npx cucumber-merge-messages messages/*.ndjson > cucumber-messages.ndjson
       - npm run create:cucumber:report
-      - if [ -d "cypress/screenshots" ]; then aws s3 cp cypress/screenshots s3://$S3_BUCKET/cypress/$CODEBUILD_BUILD_NUMBER/screenshots --recursive; fi
-      - if [ -d "cypress/videos" ]; then aws s3 cp cypress/videos s3://$TESTREPORTS_BUCKET/videos --recursive; fi
-      - if [ -d "TestReport" ]; then aws s3 cp TestReport s3://$TESTREPORTS_BUCKET/TestReport --recursive; aws s3 cp TestReport s3://$TESTREPORTS_BUCKET --recursive; fi
+      - if [ -d "TestReport" ]; then aws s3 cp TestReport/cucumber_report.html s3://$TESTREPORTS_BUCKET; fi
   post_build:
     commands:
-      - aws s3 rm s3://$TESTREPORTS_BUCKET/messages --recursive
+      - aws s3 rm s3://$S3_BUCKET/messages --recursive
 artifacts:
   files:
     - '**/*'
