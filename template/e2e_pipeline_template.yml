@@ -549,5 +549,12 @@ Resources:
           - Id: remove-artifacts-after-90-days
             Status: Enabled
             ExpirationInDays: 90
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+          - Id: remove-expired-delete-markers
+            Status: Enabled
+            ExpiredObjectDeleteMarker: true
       VersioningConfiguration:
         Status: Enabled
