@@ -46,8 +46,7 @@ def create_user(client):
                     MessageAction='SUPPRESS'
                 )
                 client.admin_set_user_password(
-                    # Password='P_' + str(uuid.uuid4()),
-                    Password='P_1234_abcd',
+                    Password='P_' + str(uuid.uuid4()),
                     UserPoolId=USER_POOL_ID,
                     Username=username,
                     Permanent=True,
