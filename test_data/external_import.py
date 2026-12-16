@@ -1,9 +1,10 @@
 import boto3
 import os
 from botocore.exceptions import ClientError
-import logging
+import sys
 from pathlib import Path
 import glob
+from common import get_account_id, e2e_account
 
 def upload_dir(localDir, awsInitDir, bucketName, tag, prefix='/'):
     """
@@ -58,4 +59,7 @@ def run():
     upload_dir('external_import_files', '', bucketName=bucketName, tag='*')
 
 if __name__ == '__main__':
+  if get_account_id() == e2e_account:
     run()
+  else:
+    sys.exit('Use e2e account when running this script')

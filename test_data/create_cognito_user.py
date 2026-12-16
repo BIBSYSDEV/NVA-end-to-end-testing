@@ -2,7 +2,7 @@ import boto3
 import json
 import uuid
 import sys
-import common
+from common import get_account_id, e2e_account, login
 
 ssm = boto3.client('ssm')
 client = boto3.client('cognito-idp')
@@ -46,8 +46,7 @@ def create_user(client):
                     MessageAction='SUPPRESS'
                 )
                 client.admin_set_user_password(
-                    # Password='P_' + str(uuid.uuid4()),
-                    Password='P_1234_abcd',
+                    Password='P_' + str(uuid.uuid4()),
                     UserPoolId=USER_POOL_ID,
                     Username=username,
                     Permanent=True,
@@ -60,8 +59,11 @@ def create_user(client):
 
 def run():
     create_user(client=client)
+    login('test-data-user@test.no')
 
 
 if __name__ == '__main__':
+  if get_account_id() == e2e_account:
     run()
-    common.login('test-data-user@test.no')
+  else:
+    sys.exit('Use e2e account when running this script')

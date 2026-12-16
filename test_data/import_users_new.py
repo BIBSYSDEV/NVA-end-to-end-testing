@@ -5,6 +5,7 @@ import common
 import time
 import sys
 import uuid
+from common import get_account_id, e2e_account
 
 ssm = boto3.client('ssm')
 STAGE = ssm.get_parameter(Name='/test/Stage',
@@ -330,11 +331,10 @@ def deleteUsers(admin):
 
 
 def run(user_file, admin):
-    # deleteUsers(admin=admin)
-    importUsers(test_users_file_name=user_file)
-
+      importUsers(test_users_file_name=user_file)
 
 if __name__ == '__main__':
+  if get_account_id() == e2e_account:
     admin = False
     if len(sys.argv) > 1:
         test_users_file_name = sys.argv[1]
@@ -347,3 +347,5 @@ if __name__ == '__main__':
         secretsmanager.put_secret_value(SecretId='TestUserPassword', SecretString=USER_PASSWORD)
 
     run(test_users_file_name, admin)
+  else:
+    sys.exit('Use e2e account when running this script')

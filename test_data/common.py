@@ -1,5 +1,4 @@
 import boto3
-import uuid
 import requests
 
 ssm = boto3.client('ssm')
@@ -19,6 +18,12 @@ API_URL = f'https://{API_DOMAIN}'
 
 terms_conditions = '{"termsConditionsUri":"https://nva.sikt.no/terms/2024-10-01"}'
 terms_conditions_endpoint = 'https://api.e2e.nva.aws.unit.no/users-roles/users/mine/accepted-terms'
+e2e_account = '282305091481'
+
+def get_account_id():
+  session = boto3.Session()
+  return session.client("sts").get_caller_identity()['Account']
+
 
 def login(username):
     USER_PASSWORD = secretsmanager.get_secret_value(SecretId='TestUserPassword')['SecretString']
