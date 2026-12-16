@@ -33,6 +33,7 @@ approvalsInitHandlerLambda = 'master-pipelines-NvaHandl-NvaInitApprovalsIndexFun
 
 STRING = 'S'
 MAP = 'M'
+INDEX_NOT_FOUND = 'index_not_found_exception'
 
 def invoke_handler(function_name, payload=None):
     arguments = {'FunctionName': function_name}
@@ -44,13 +45,21 @@ def invoke_handler(function_name, payload=None):
         details = response['Payload'].read().decode()
         raise RuntimeError(f'{function_name} failed ({function_error}): {details}')
 
+def delete_index(function_name, payload):
+    try:
+        invoke_handler(function_name, payload)
+    except RuntimeError as error:
+        if INDEX_NOT_FOUND not in str(error):
+            raise
+        print(f'Index already missing, skipping {function_name}')
+
 def delete_indices():
     print("Deleting OpenSearch indices...")
     delete_handlers = [(deleteNviIndexLambda, {"indices": ["resources", "tickets", "import-candidates"]}),
                        (deleteSearchIndexLambda, {"indices": ["resources", "tickets", "import-candidates"]}),
                        (deleteApprovalsIndexLambda, {"indexName": "approvals"})]
     for handler, payload in delete_handlers:
-        invoke_handler(handler, payload)
+        delete_index(handler, payload)
     time.sleep(30)
     print("Finished deleting OpenSearch indices")
 
