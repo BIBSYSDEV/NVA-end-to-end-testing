@@ -23,6 +23,7 @@ import boto3
 from boto3.dynamodb.types import TypeSerializer
 
 import common
+from common import get_account_id, e2e_account
 
 ssm = boto3.client('ssm')
 sts = boto3.client('sts')
@@ -112,31 +113,34 @@ def seed_policy(policy: dict, customers: dict, table_name: str, dry_run: bool) -
 
 
 def run(policies_file: str = DEFAULT_POLICIES_FILE, dry_run: bool = False) -> None:
-    print('Writing approval identifier policies...')
-    if dry_run:
-        print('Dry run: nothing is written')
+      print('Writing approval identifier policies...')
+      if dry_run:
+          print('Dry run: nothing is written')
 
-    table_name = find_approvals_table()
-    if table_name is None:
-        print(f'Found no {APPROVALS_TABLE_PREFIX}* table, skipping the identifier policies')
-        return
+      table_name = find_approvals_table()
+      if table_name is None:
+          print(f'Found no {APPROVALS_TABLE_PREFIX}* table, skipping the identifier policies')
+          return
 
-    with open(policies_file) as file:
-        policies = json.load(file)['policies']
+      with open(policies_file) as file:
+          policies = json.load(file)['policies']
 
-    customers = common.customer_uri_by_cristin_organization()
-    print(f'Approvals table: {table_name}')
+      customers = common.customer_uri_by_cristin_organization()
+      print(f'Approvals table: {table_name}')
 
-    for policy in policies:
-        seed_policy(policy, customers, table_name, dry_run)
+      for policy in policies:
+          seed_policy(policy, customers, table_name, dry_run)
 
-    if dry_run:
-        print(f'Would set {APPROVALS_TABLE_PARAMETER} to {table_name}')
-    else:
-        ssm.put_parameter(Name=APPROVALS_TABLE_PARAMETER, Value=table_name,
-                          Type='String', Overwrite=True)
-        print(f'Set {APPROVALS_TABLE_PARAMETER} to {table_name}')
+      if dry_run:
+          print(f'Would set {APPROVALS_TABLE_PARAMETER} to {table_name}')
+      else:
+          ssm.put_parameter(Name=APPROVALS_TABLE_PARAMETER, Value=table_name,
+                            Type='String', Overwrite=True)
+          print(f'Set {APPROVALS_TABLE_PARAMETER} to {table_name}')
 
 
 if __name__ == '__main__':
+  if get_account_id() == e2e_account:
     run(dry_run='--dry-run' in sys.argv)
+  else:
+    print('Use e2e account when running this script')

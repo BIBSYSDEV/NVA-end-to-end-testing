@@ -2,7 +2,7 @@ import boto3
 import json
 import uuid
 import sys
-import common
+from common import get_account_id, e2e_account, login
 
 ssm = boto3.client('ssm')
 client = boto3.client('cognito-idp')
@@ -64,5 +64,8 @@ def run():
 
 
 if __name__ == '__main__':
+  if get_account_id() == e2e_account:
     create_user(client)
-    common.login('test-data-user@test.no')
+    login('test-data-user@test.no')
+  else:
+    print('Use e2e account when running this script')

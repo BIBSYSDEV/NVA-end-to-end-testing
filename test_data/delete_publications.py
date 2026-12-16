@@ -1,9 +1,9 @@
 import boto3
 import json
-import common
 import time
 from datetime import datetime
 import uuid
+from common import get_account_id, e2e_account
 
 dynamodb_client = boto3.resource('dynamodb')
 s3_client = boto3.client('s3')
@@ -165,11 +165,14 @@ def delete_publications():
 
 
 def run():
-    print('publications...')
-    delete_indices()
-    create_indices()
-    delete_publications()
-    create_nvi_periods()
+      print('publications...')
+      delete_indices()
+      create_indices()
+      delete_publications()
+      create_nvi_periods()
 
 if __name__ == '__main__':
+  if get_account_id() == e2e_account:
     run()
+  else:
+      print('Use e2e account when running this script')

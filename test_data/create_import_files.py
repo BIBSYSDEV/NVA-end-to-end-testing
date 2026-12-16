@@ -4,6 +4,7 @@ from datetime import datetime
 import uuid
 import os
 import shutil
+from common import get_account_id, e2e_account
 
 contributor_template = {
         "type":"Contributor",
@@ -87,4 +88,7 @@ def run():
                 write_files(import_file=import_file)
 
 if __name__ == '__main__':
+  if get_account_id() == e2e_account:
     run()
+  else:
+    print('Use e2e account when running this script')

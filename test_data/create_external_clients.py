@@ -17,6 +17,7 @@ import boto3
 import requests
 
 import common
+from common import get_account_id, e2e_account
 
 secretsmanager = boto3.client('secretsmanager')
 
@@ -130,4 +131,7 @@ def run(clients_file: str = DEFAULT_CLIENTS_FILE, dry_run: bool = False) -> None
 
 
 if __name__ == '__main__':
+  if get_account_id() == e2e_account:
     run(dry_run='--dry-run' in sys.argv)
+  else:
+    print('Use e2e account when running this script')
