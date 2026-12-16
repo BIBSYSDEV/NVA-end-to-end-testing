@@ -348,4 +348,4 @@ if __name__ == '__main__':
 
     run(test_users_file_name, admin)
   else:
-    print('Use e2e account when running this script')
+    sys.exit('Use e2e account when running this script')

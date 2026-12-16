@@ -1,7 +1,7 @@
 import boto3
 import os
 from botocore.exceptions import ClientError
-import logging
+import sys
 from pathlib import Path
 import glob
 from common import get_account_id, e2e_account
@@ -62,4 +62,4 @@ if __name__ == '__main__':
   if get_account_id() == e2e_account:
     run()
   else:
-    print('Use e2e account when running this script')
+    sys.exit('Use e2e account when running this script')

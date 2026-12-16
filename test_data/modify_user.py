@@ -68,4 +68,4 @@ if __name__ == '__main__':
     create_user(client)
     login('test-data-user@test.no')
   else:
-    print('Use e2e account when running this script')
+    sys.exit('Use e2e account when running this script')

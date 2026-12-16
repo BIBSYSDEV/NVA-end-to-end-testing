@@ -134,4 +134,4 @@ if __name__ == '__main__':
   if get_account_id() == e2e_account:
     run(dry_run='--dry-run' in sys.argv)
   else:
-    print('Use e2e account when running this script')
+    sys.exit('Use e2e account when running this script')
